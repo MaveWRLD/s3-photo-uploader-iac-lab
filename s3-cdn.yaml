@@ -50,13 +50,15 @@ Resources:
       OwnershipControls:
         Rules:
           - ObjectOwnership: BucketOwnerEnforced
-      # SSE-KMS with the AWS-managed S3 key; OAC supports KMS (OAI does not)
+      # SSE-S3: CloudFront OAC can only decrypt SSE-KMS objects when the key is
+      # customer-managed (its policy must grant cloudfront.amazonaws.com
+      # kms:Decrypt). The AWS-managed key (alias/aws/s3) has a fixed policy
+      # that can't be edited, so OAC reads 403 even with a correct bucket
+      # policy. SSE-S3 avoids the KMS key-policy requirement entirely.
       BucketEncryption:
         ServerSideEncryptionConfiguration:
           - ServerSideEncryptionByDefault:
-              SSEAlgorithm: aws:kms
-              KMSMasterKeyID: alias/aws/s3
-            BucketKeyEnabled: true
+              SSEAlgorithm: AES256
       VersioningConfiguration:
         Status: !Ref EnableVersioning
       LifecycleConfiguration:
