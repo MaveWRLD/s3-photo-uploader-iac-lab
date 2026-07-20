@@ -1,1 +1,3 @@
 template-file-path: s3-cdn.yaml
+parameters: {}
+tags: {}
