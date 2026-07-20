@@ -78,46 +78,6 @@ Resources:
           Value: s3-cdn
 
   # ---------------------------------------------------------------------------
-  # S3 — CodePipeline artifacts bucket
-  # ---------------------------------------------------------------------------
-  ArtifactsBucket:
-    Type: AWS::S3::Bucket
-    DeletionPolicy: Delete
-    UpdateReplacePolicy: Delete
-    Properties:
-      BucketName: !Sub '${EnvironmentPrefix}-artifacts-${AWS::AccountId}'
-      PublicAccessBlockConfiguration:
-        BlockPublicAcls: true
-        BlockPublicPolicy: true
-        IgnorePublicAcls: true
-        RestrictPublicBuckets: true
-      OwnershipControls:
-        Rules:
-          - ObjectOwnership: BucketOwnerEnforced
-      # AES256 sufficient — no KMS key policy needed for CodePipeline service role
-      BucketEncryption:
-        ServerSideEncryptionConfiguration:
-          - ServerSideEncryptionByDefault:
-              SSEAlgorithm: AES256
-      # CodePipeline requires versioning on artifact buckets
-      VersioningConfiguration:
-        Status: Enabled
-      LifecycleConfiguration:
-        Rules:
-          - Id: ExpireOldArtifacts
-            Status: Enabled
-            ExpirationInDays: 30
-      Tags:
-        - Key: Name
-          Value: !Sub '${EnvironmentPrefix}-artifacts'
-        - Key: Environment
-          Value: !Ref EnvironmentPrefix
-        - Key: ManagedBy
-          Value: CloudFormation
-        - Key: Stack
-          Value: s3-cdn
-
-  # ---------------------------------------------------------------------------
   # CloudFront Origin Access Control
   # OAC preferred over OAI: uses standard IAM service principal + aws:SourceArn
   # condition, and supports SSE-KMS buckets (OAI silently fails on KMS objects)
@@ -253,12 +213,6 @@ Outputs:
     Value: !GetAtt ImagesBucket.Arn
     Export:
       Name: !Sub '${EnvironmentPrefix}-ImagesBucketArn'
-
-  ArtifactsBucketName:
-    Description: Name of the CodePipeline artifacts bucket
-    Value: !Ref ArtifactsBucket
-    Export:
-      Name: !Sub '${EnvironmentPrefix}-ArtifactsBucketName'
 
   CloudFrontDistributionId:
     Description: CloudFront distribution ID
