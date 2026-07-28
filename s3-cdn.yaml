@@ -6,25 +6,25 @@ Description: >
 # -----------------------------------------------------------------------------
 # Parameters
 # -----------------------------------------------------------------------------
-# Parameters:
+Parameters:
 
-#   EnvironmentPrefix:
-#     Type: String
-#     Default: photo-gallery
-#     Description: Short prefix used in all resource names and exports.
+  EnvironmentPrefix:
+    Type: String
+    Default: photo-gallery
+    Description: Short prefix used in all resource names and exports.
 
-#   EnableVersioning:
-#     Type: String
-#     Default: Enabled
-#     AllowedValues:
-#       - Enabled
-#       - Suspended
-#     Description: S3 versioning on the images bucket.
+  EnableVersioning:
+    Type: String
+    Default: Enabled
+    AllowedValues:
+      - Enabled
+      - Suspended
+    Description: S3 versioning on the images bucket.
 
-#   ImageNoncurrentVersionExpirationDays:
-#     Type: Number
-#     Default: 30
-#     Description: Days before non-current image versions are permanently deleted.
+  ImageNoncurrentVersionExpirationDays:
+    Type: Number
+    Default: 30
+    Description: Days before non-current image versions are permanently deleted.
 
 # -----------------------------------------------------------------------------
 # Resources
@@ -35,173 +35,173 @@ Resources:
   # ---------------------------------------------------------------------------
   # S3 — Images bucket (private; served via CloudFront OAC only)
   # ---------------------------------------------------------------------------
-#   ImagesBucket:
-#     Type: AWS::S3::Bucket
-#     DeletionPolicy: Retain
-#     UpdateReplacePolicy: Retain
-#     Properties:
-#       BucketName: !Sub '${EnvironmentPrefix}-images-${AWS::AccountId}'
-#       PublicAccessBlockConfiguration:
-#         BlockPublicAcls: true
-#         BlockPublicPolicy: true
-#         IgnorePublicAcls: true
-#         RestrictPublicBuckets: true
-#       OwnershipControls:
-#         Rules:
-#           - ObjectOwnership: BucketOwnerEnforced
-#       BucketEncryption:
-#         ServerSideEncryptionConfiguration:
-#           - ServerSideEncryptionByDefault:
-#               SSEAlgorithm: AES256
-#       VersioningConfiguration:
-#         Status: !Ref EnableVersioning
-#       LifecycleConfiguration:
-#         Rules:
-#           - Id: ExpireNoncurrentVersions
-#             Status: Enabled
-#             NoncurrentVersionExpiration:
-#               NoncurrentDays: !Ref ImageNoncurrentVersionExpirationDays
-#       Tags:
-#         - Key: Name
-#           Value: !Sub '${EnvironmentPrefix}-images'
-#         - Key: Environment
-#           Value: !Ref EnvironmentPrefix
-#         - Key: ManagedBy
-#           Value: CloudFormation
-#         - Key: Stack
-#           Value: s3-cdn
+  ImagesBucket:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      BucketName: !Sub '${EnvironmentPrefix}-images-${AWS::AccountId}'
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      OwnershipControls:
+        Rules:
+          - ObjectOwnership: BucketOwnerEnforced
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+      VersioningConfiguration:
+        Status: !Ref EnableVersioning
+      LifecycleConfiguration:
+        Rules:
+          - Id: ExpireNoncurrentVersions
+            Status: Enabled
+            NoncurrentVersionExpiration:
+              NoncurrentDays: !Ref ImageNoncurrentVersionExpirationDays
+      Tags:
+        - Key: Name
+          Value: !Sub '${EnvironmentPrefix}-images'
+        - Key: Environment
+          Value: !Ref EnvironmentPrefix
+        - Key: ManagedBy
+          Value: CloudFormation
+        - Key: Stack
+          Value: s3-cdn
 
-#   # ---------------------------------------------------------------------------
-#   # CloudFront Origin Access Control
-#   # ---------------------------------------------------------------------------
-#   ImagesOAC:
-#     Type: AWS::CloudFront::OriginAccessControl
-#     Properties:
-#       OriginAccessControlConfig:
-#         Name: !Sub '${EnvironmentPrefix}-images-oac'
-#         Description: !Sub 'OAC for ${EnvironmentPrefix} images bucket'
-#         OriginAccessControlOriginType: s3
-#         SigningBehavior: always
-#         SigningProtocol: sigv4
+  # ---------------------------------------------------------------------------
+  # CloudFront Origin Access Control
+  # ---------------------------------------------------------------------------
+  ImagesOAC:
+    Type: AWS::CloudFront::OriginAccessControl
+    Properties:
+      OriginAccessControlConfig:
+        Name: !Sub '${EnvironmentPrefix}-images-oac'
+        Description: !Sub 'OAC for ${EnvironmentPrefix} images bucket'
+        OriginAccessControlOriginType: s3
+        SigningBehavior: always
+        SigningProtocol: sigv4
 
-#   # ---------------------------------------------------------------------------
-#   # CloudFront Distribution
-#   # ---------------------------------------------------------------------------
-#   PhotoDistribution:
-#     Type: AWS::CloudFront::Distribution
-#     Properties:
-#       DistributionConfig:
-#         Comment: !Sub '${EnvironmentPrefix} photo gallery'
-#         Enabled: true
-#         HttpVersion: http2and3
-#         IPV6Enabled: true
-#         PriceClass: PriceClass_200
-#         Origins:
-#           - Id: S3ImagesBucketOrigin
-#             DomainName: !GetAtt ImagesBucket.RegionalDomainName
-#             OriginAccessControlId: !GetAtt ImagesOAC.Id
-#             S3OriginConfig:
-#               OriginAccessIdentity: ''
-#         DefaultCacheBehavior:
-#           TargetOriginId: S3ImagesBucketOrigin
-#           ViewerProtocolPolicy: redirect-to-https
-#           AllowedMethods:
-#             - GET
-#             - HEAD
-#             - OPTIONS
-#           CachedMethods:
-#             - GET
-#             - HEAD
-#           # AWS-managed CachingOptimized policy
-#           CachePolicyId: 658327ea-f89d-4fab-a63d-7e88639e58f6
-#           # AWS-managed CORS-S3Origin policy — forwards Origin + CORS headers
-#           OriginRequestPolicyId: 88a5eaf4-2fd4-4709-b370-b4c650ea3fcf
-#           Compress: true
-#         ViewerCertificate:
-#           CloudFrontDefaultCertificate: true
-#       Tags:
-#         - Key: Name
-#           Value: !Sub '${EnvironmentPrefix}-distribution'
-#         - Key: Environment
-#           Value: !Ref EnvironmentPrefix
-#         - Key: ManagedBy
-#           Value: CloudFormation
-#         - Key: Stack
-#           Value: s3-cdn
+  # ---------------------------------------------------------------------------
+  # CloudFront Distribution
+  # ---------------------------------------------------------------------------
+  PhotoDistribution:
+    Type: AWS::CloudFront::Distribution
+    Properties:
+      DistributionConfig:
+        Comment: !Sub '${EnvironmentPrefix} photo gallery'
+        Enabled: true
+        HttpVersion: http2and3
+        IPV6Enabled: true
+        PriceClass: PriceClass_200
+        Origins:
+          - Id: S3ImagesBucketOrigin
+            DomainName: !GetAtt ImagesBucket.RegionalDomainName
+            OriginAccessControlId: !GetAtt ImagesOAC.Id
+            S3OriginConfig:
+              OriginAccessIdentity: ''
+        DefaultCacheBehavior:
+          TargetOriginId: S3ImagesBucketOrigin
+          ViewerProtocolPolicy: redirect-to-https
+          AllowedMethods:
+            - GET
+            - HEAD
+            - OPTIONS
+          CachedMethods:
+            - GET
+            - HEAD
+          # AWS-managed CachingOptimized policy
+          CachePolicyId: 658327ea-f89d-4fab-a63d-7e88639e58f6
+          # AWS-managed CORS-S3Origin policy — forwards Origin + CORS headers
+          OriginRequestPolicyId: 88a5eaf4-2fd4-4709-b370-b4c650ea3fcf
+          Compress: true
+        ViewerCertificate:
+          CloudFrontDefaultCertificate: true
+      Tags:
+        - Key: Name
+          Value: !Sub '${EnvironmentPrefix}-distribution'
+        - Key: Environment
+          Value: !Ref EnvironmentPrefix
+        - Key: ManagedBy
+          Value: CloudFormation
+        - Key: Stack
+          Value: s3-cdn
 
-#   # ---------------------------------------------------------------------------
-#   # S3 Bucket Policy — restrict images bucket to CloudFront OAC only
-#   # ---------------------------------------------------------------------------
-#   ImagesBucketPolicy:
-#     Type: AWS::S3::BucketPolicy
-#     Properties:
-#       Bucket: !Ref ImagesBucket
-#       PolicyDocument:
-#         Version: '2012-10-17'
-#         Statement:
-#           - Sid: AllowCloudFrontOACRead
-#             Effect: Allow
-#             Principal:
-#               Service: cloudfront.amazonaws.com
-#             Action: s3:GetObject
-#             Resource: !Sub 'arn:aws:s3:::${ImagesBucket}/*'
-#             Condition:
-#               StringEquals:
-#                 aws:SourceArn: !Sub
-#                   - 'arn:aws:cloudfront::${AWS::AccountId}:distribution/${DistId}'
-#                   - DistId: !GetAtt PhotoDistribution.Id
+  # ---------------------------------------------------------------------------
+  # S3 Bucket Policy — restrict images bucket to CloudFront OAC only
+  # ---------------------------------------------------------------------------
+  ImagesBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref ImagesBucket
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: AllowCloudFrontOACRead
+            Effect: Allow
+            Principal:
+              Service: cloudfront.amazonaws.com
+            Action: s3:GetObject
+            Resource: !Sub 'arn:aws:s3:::${ImagesBucket}/*'
+            Condition:
+              StringEquals:
+                aws:SourceArn: !Sub
+                  - 'arn:aws:cloudfront::${AWS::AccountId}:distribution/${DistId}'
+                  - DistId: !GetAtt PhotoDistribution.Id
 
-#   # ---------------------------------------------------------------------------
-#   # SSM Parameters — consumed by ECS app at runtime (avoids hard ImportValue
-#   # coupling between stacks; app fetches these via AWS SDK on startup)
-#   # ---------------------------------------------------------------------------
-#   SSMImagesBucketName:
-#     Type: AWS::SSM::Parameter
-#     Properties:
-#       Name: !Sub '/${EnvironmentPrefix}/s3/images-bucket-name'
-#       Type: String
-#       Value: !Ref ImagesBucket
-#       Description: !Sub 'Images S3 bucket name for ${EnvironmentPrefix}'
-#       Tags:
-#         Environment: !Ref EnvironmentPrefix
-#         ManagedBy: CloudFormation
+  # ---------------------------------------------------------------------------
+  # SSM Parameters — consumed by ECS app at runtime (avoids hard ImportValue
+  # coupling between stacks; app fetches these via AWS SDK on startup)
+  # ---------------------------------------------------------------------------
+  SSMImagesBucketName:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Name: !Sub '/${EnvironmentPrefix}/s3/images-bucket-name'
+      Type: String
+      Value: !Ref ImagesBucket
+      Description: !Sub 'Images S3 bucket name for ${EnvironmentPrefix}'
+      Tags:
+        Environment: !Ref EnvironmentPrefix
+        ManagedBy: CloudFormation
 
-#   SSMCloudFrontDomain:
-#     Type: AWS::SSM::Parameter
-#     Properties:
-#       Name: !Sub '/${EnvironmentPrefix}/cloudfront/domain-name'
-#       Type: String
-#       Value: !GetAtt PhotoDistribution.DomainName
-#       Description: !Sub 'CloudFront domain name for ${EnvironmentPrefix}'
-#       Tags:
-#         Environment: !Ref EnvironmentPrefix
-#         ManagedBy: CloudFormation
+  SSMCloudFrontDomain:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Name: !Sub '/${EnvironmentPrefix}/cloudfront/domain-name'
+      Type: String
+      Value: !GetAtt PhotoDistribution.DomainName
+      Description: !Sub 'CloudFront domain name for ${EnvironmentPrefix}'
+      Tags:
+        Environment: !Ref EnvironmentPrefix
+        ManagedBy: CloudFormation
 
-# # -----------------------------------------------------------------------------
-# # Outputs
-# # -----------------------------------------------------------------------------
-# Outputs:
+# -----------------------------------------------------------------------------
+# Outputs
+# -----------------------------------------------------------------------------
+Outputs:
 
-#   ImagesBucketName:
-#     Description: Name of the S3 images bucket
-#     Value: !Ref ImagesBucket
-#     Export:
-#       Name: !Sub '${EnvironmentPrefix}-ImagesBucketName'
+  ImagesBucketName:
+    Description: Name of the S3 images bucket
+    Value: !Ref ImagesBucket
+    Export:
+      Name: !Sub '${EnvironmentPrefix}-ImagesBucketName'
 
-#   ImagesBucketArn:
-#     Description: ARN of the S3 images bucket
-#     Value: !GetAtt ImagesBucket.Arn
-#     Export:
-#       Name: !Sub '${EnvironmentPrefix}-ImagesBucketArn'
+  ImagesBucketArn:
+    Description: ARN of the S3 images bucket
+    Value: !GetAtt ImagesBucket.Arn
+    Export:
+      Name: !Sub '${EnvironmentPrefix}-ImagesBucketArn'
 
-#   CloudFrontDistributionId:
-#     Description: CloudFront distribution ID
-#     Value: !GetAtt PhotoDistribution.Id
-#     Export:
-#       Name: !Sub '${EnvironmentPrefix}-CloudFrontDistributionId'
+  CloudFrontDistributionId:
+    Description: CloudFront distribution ID
+    Value: !GetAtt PhotoDistribution.Id
+    Export:
+      Name: !Sub '${EnvironmentPrefix}-CloudFrontDistributionId'
 
-#   CloudFrontDomainName:
-#     Description: CloudFront distribution domain name (e.g. d1234.cloudfront.net)
-#     Value: !GetAtt PhotoDistribution.DomainName
-#     Export:
-#       Name: !Sub '${EnvironmentPrefix}-CloudFrontDomainName'
+  CloudFrontDomainName:
+    Description: CloudFront distribution domain name (e.g. d1234.cloudfront.net)
+    Value: !GetAtt PhotoDistribution.DomainName
+    Export:
+      Name: !Sub '${EnvironmentPrefix}-CloudFrontDomainName'
